@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { BaseNode } from "../components/BaseNode";
+import { useUpdateNodeInternals } from "reactflow";
 
 const VARIABLE_REGEX = /{{\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*}}/g;
 
 export const TextNode = ({ id, data }) => {
   const [text, setText] = useState(data?.text || "{{input}}");
   const [variables, setVariables] = useState([]);
+  const updateNodeInternals = useUpdateNodeInternals();
 
   const textareaRef = useRef(null);
 
@@ -19,14 +21,23 @@ export const TextNode = ({ id, data }) => {
   }, [text]);
 
   useEffect(() => {
-    const matches = [...text.matchAll(VARIABLE_REGEX)];
+  const matches = [...text.matchAll(VARIABLE_REGEX)];
 
-    const uniqueVariables = [
-      ...new Set(matches.map((match) => match[1])),
-    ];
+  const uniqueVariables = [
+    ...new Set(matches.map((m) => m[1])),
+  ];
 
-    setVariables(uniqueVariables);
-  }, [text]);
+  setVariables(uniqueVariables);
+
+  // Important!
+  requestAnimationFrame(() => {
+    updateNodeInternals(id);
+  });
+}, [text, id, updateNodeInternals]);
+
+  useEffect(() => {
+  console.log("Variables:", variables);
+}, [variables]);
 
   const width = Math.min(
     Math.max(280, 280 + Math.floor(text.length / 20) * 10),
